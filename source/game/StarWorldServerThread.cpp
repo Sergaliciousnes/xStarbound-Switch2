@@ -40,6 +40,11 @@ WorldId WorldServerThread::worldId() const {
   return m_worldId;
 }
 
+WorldServerWeakPtr WorldServerThread::worldServerLifetime() const {
+  RecursiveMutexLocker locker(m_mutex);
+  return m_worldServer;
+}
+
 void WorldServerThread::start() {
   m_stop = false;
   m_errorOccurred = false;

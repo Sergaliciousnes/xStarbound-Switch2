@@ -42,6 +42,8 @@ public:
   // This function returns true when the datastream or file being read from is
   // a vorbis compressed file.  False otherwise.
   bool compressed() const;
+  // Immutable encoded/PCM payload only; excludes decoder and working buffers.
+  size_t payloadCapacity() const;
 
   // If compressed, permanently uncompresses audio for faster reading.  The
   // uncompressed buffer is shared with all further copies of Audio, and this

@@ -33,6 +33,8 @@ public:
   void setPause(shared_ptr<const atomic<bool>> pause);
 
   void preUninit();
+  // Observe destruction without retaining the world's data for diagnostics.
+  WorldServerWeakPtr worldServerLifetime() const;
 
   // An exception occurred from the actual WorldServer itself and the
   // WorldServerThread has stopped running.

@@ -39,9 +39,11 @@ STAR_SWITCH2_RENDER_HEIGHT=1080 sh scripts/switch2/build.sh
 
 On Unix, set DEVKITPRO to the actual installation directory, commonly /opt/devkitpro. The script derives the project path from its own location and does not require a copied CMake cache. It uses the project Switch2 toolchain to select libounce and Switch 2 Vulkan libraries and reads the SDK's Cortex-A78C flags.
 
-The default build directory is `build-switch2-clean`. Output is `build-switch2-clean/source/client/xclient.nro`. The launcher title is xStarbound, the author line is Sergalicious, and the existing xStarbound desktop icon is embedded as a JPEG. The current source builds game and launcher version 4.7.0.4. The Switch 2 port release tag is switch2-v1.0.4.
+The default build directory is `build-switch2-clean`. Output is `build-switch2-clean/source/client/xclient.nro`. The launcher title is xStarbound, the author line is Sergalicious, and the existing xStarbound desktop icon is embedded as a JPEG. The current source builds game and launcher version 4.7.0.5. The Switch 2 port release tag is switch2-v1.0.5.
 
-The script enables the Switch 2 rpmalloc integration, bootstrap bytecode cache and RAM-backed temporary shipworld storage. It disables Steam/Discord integration, desktop allocators, Qt tools, Tracy and heavyweight diagnostic captures. RAM-backed working files do not replace persistent SD saves. Set STAR_SWITCH2_RENDER_HEIGHT=720 to test the alternative render size; analog cursor speed scales with resolution.
+The script enables the Switch 2 rpmalloc integration with reusable overflow spans, 1 MiB backing groups and a 6 GiB backing ceiling, plus the bootstrap bytecode cache and RAM-backed temporary shipworld storage. It disables Steam/Discord integration, desktop allocators, Qt tools, Tracy and diagnostic captures. The memory overlay and dedicated memory-failure log default OFF; FPS remains visible. Normal startup/error/game logs remain available. RAM-backed working files do not replace persistent SD saves.
+
+For focused memory diagnostics, explicitly set `STAR_SWITCH2_WORLD_MEMORY_PROFILE=ON`, `STAR_SWITCH2_MEMORY_OVERLAY=ON` and/or `STAR_SWITCH2_MEMORY_FAILURE_LOG=ON`. See [memory diagnostics](switch2-memory-failures.md). `STAR_SWITCH2_REUSABLE_SPANS=OFF` restores the old bounded global span cache for comparisons.
 
 Use JOBS=4 (the default); a Windows compiler process has crashed at higher parallelism in this environment. STAR_BUILD_DIR and STAR_BUILD_TYPE can override output directory and build type. RelWithDebInfo is the tested default. This retains ELF symbols for debugging; the generated NRO is the console executable.
 

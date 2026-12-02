@@ -120,6 +120,11 @@ private:
   Maybe<HostAddressWithPort> m_currentRemoteJoin;
 
   bool m_skipWorkshop = false;
+#if defined(STAR_SYSTEM_SWITCH2)
+  int64_t m_memoryOverlaySampleTime = -1;
+  String m_memoryOverlayBacking;
+  String m_memoryOverlaySdk;
+#endif
 };
 
 }

@@ -408,6 +408,7 @@ private:
   HashMap<EntityId, EntityDirectives> m_entitySpecificDirectives;
 
   JsonObject m_scriptGlobals;
+  uint64_t m_memorySampleDeadline=0;
 };
 
 } // namespace Star

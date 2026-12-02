@@ -6,6 +6,7 @@
 
 #include <string>
 #include <sstream>
+#include <new>
 
 namespace Star {
 
@@ -26,6 +27,9 @@ public:
 
   virtual char const* what() const noexcept override;
 
+  // Preserve typed allocation-failure information through contextual wrappers.
+  bool isMemoryError() const noexcept { return m_memoryError; }
+
   // If the given exception is really StarException, then this will call
   // StarException::printException, otherwise just prints std::exception::what.
   friend void printException(std::ostream& os, std::exception const& e, bool fullStacktrace);
@@ -45,6 +49,7 @@ private:
   // m_printException will be called without the stack-trace to print
   // m_whatBuffer, if the what() method is invoked.
   mutable std::string m_whatBuffer;
+  bool m_memoryError = false;
 };
 
 void printException(std::ostream& os, std::exception const& e, bool fullStacktrace);
@@ -96,6 +101,19 @@ void fatalException(std::exception const& e, bool showStackTrace);
 STAR_EXCEPTION(OutOfRangeException, StarException);
 STAR_EXCEPTION(IOException, StarException);
 STAR_EXCEPTION(MemoryException, StarException);
+
+inline bool isMemoryError(std::exception const& e) noexcept {
+  if (dynamic_cast<std::bad_alloc const*>(&e) || dynamic_cast<MemoryException const*>(&e))
+    return true;
+  if (auto star = dynamic_cast<StarException const*>(&e))
+    return star->isMemoryError();
+  return false;
+}
+
+// Call only inside a catch block, before any destructive recovery action.
+inline void rethrowIfMemoryError(std::exception const& e) {
+  if (isMemoryError(e)) throw;
+}
 
 template <typename... Args>
 StarException StarException::format(fmt::format_string<Args...> fmt, Args const&... args) {

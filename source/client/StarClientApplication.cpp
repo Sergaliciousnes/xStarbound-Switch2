@@ -23,12 +23,22 @@
 #include "StarSwitch2FrameProfile.hpp"
 #include "StarWorldClient.hpp"
 #include "StarWorldTemplate.hpp"
+#include "StarWorldMemoryProfile.hpp"
 
 #include "StarInputLuaBindings.hpp"
 #include "StarInterfaceLuaBindings.hpp"
 #include "StarVoiceLuaBindings.hpp"
 #include <atomic>
 #include <cmath>
+#if defined(STAR_SYSTEM_SWITCH2) && defined(STAR_SWITCH2_GAME_RPMALLOC) && defined(STAR_SWITCH2_MEMORY_OVERLAY)
+#include "../application/StarSwitch2RpmallocCandidate.hpp"
+#if __has_include(<switch2/memory/heap.h>)
+extern "C" {
+#include <switch2/memory/heap.h>
+}
+#define STAR_SWITCH2_OVERLAY_HEAP_METRICS
+#endif
+#endif
 
 // Include Tracy here to measure frame times.
 #if defined TRACY_ENABLE
@@ -562,6 +572,10 @@ void ClientApplication::render() {
 
   if (!m_errorScreen->accepted())
     m_errorScreen->render(m_state == MainAppState::ModsWarning || m_state == MainAppState::Error);
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  if (m_root && m_state >= MainAppState::Title)
+    Switch2WorldMemory::periodic(m_root->assets().get());
+#endif
 #ifdef STAR_SYSTEM_SWITCH2
   // Draw last in physical screen pixels, independent of interface/zoom scale.
   auto fontSize = m_guiContext->textPainter()->fontSize();
@@ -574,6 +588,29 @@ void ClientApplication::render() {
   auto const& frameMeter = Switch2FrameProfile::meter;
   m_guiContext->renderText(strf("FPS: {:.0f}  {:.1f} ms  peak: {:.1f} ms", frameMeter.fps(),
       frameMeter.milliseconds(), frameMeter.peakMilliseconds()), TextPositioning{Vec2F(8, 4)});
+#if defined(STAR_SWITCH2_GAME_RPMALLOC) && defined(STAR_SWITCH2_MEMORY_OVERLAY)
+  auto memorySampleTime = Time::monotonicMilliseconds();
+  if (m_memoryOverlaySampleTime < 0 || memorySampleTime - m_memoryOverlaySampleTime >= 500) {
+    m_memoryOverlaySampleTime = memorySampleTime;
+    auto memory = RpmallocCandidate::memoryFailureSnapshot();
+    if (memory.available) {
+      constexpr uint64_t MiB = 1024 * 1024;
+      m_memoryOverlayBacking = strf("Backing: {} / {} MiB", memory.backing.current / MiB, memory.budget / MiB);
+    } else if (m_memoryOverlayBacking.empty()) {
+      m_memoryOverlayBacking = "Backing: sampling...";
+    }
+#ifdef STAR_SWITCH2_OVERLAY_HEAP_METRICS
+    // SDK free space excludes free bytes inside partly occupied pages: a lower bound.
+    m_memoryOverlaySdk = strf("SDK free: >= {} MiB", heapGetFreeSize() / (1024 * 1024));
+#endif
+  }
+  auto memoryPosition = Vec2F(static_cast<float>(m_guiContext->windowWidth()) - 8.0f, 4.0f);
+  m_guiContext->renderText(m_memoryOverlayBacking,
+      TextPositioning{memoryPosition, HorizontalAnchor::RightAnchor, VerticalAnchor::BottomAnchor});
+  if (!m_memoryOverlaySdk.empty())
+    m_guiContext->renderText(m_memoryOverlaySdk,
+        TextPositioning{memoryPosition + Vec2F(0, 20), HorizontalAnchor::RightAnchor, VerticalAnchor::BottomAnchor});
+#endif
   m_guiContext->textPainter()->setFontSize(fontSize);
   m_guiContext->setFontMode(FontMode::Normal);
 #endif

@@ -21,6 +21,7 @@ public:
   // An optional idle retention budget replaces timeout expiry. Intended for
   // standalone textures: logical RGBA size does not describe atlas residency.
   AssetTextureGroup(TextureGroupPtr textureGroup, uint64_t retainedIdleBytes = 0);
+  ~AssetTextureGroup();
 
   // Load the given texture into the texture group if it is not loaded, and
   // return the texture pointer.
@@ -54,6 +55,7 @@ private:
   // cleanup() does not need to walk every texture on every call.
   int64_t m_lastCleanup = 0;
   uint64_t m_retainedIdleBytes = 0;
+  uint64_t m_memorySampleDeadline = 0;
   std::unordered_set<Texture const*> m_usedTextures;
 };
 

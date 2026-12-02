@@ -104,6 +104,8 @@ public:
   // Read an in-memory world.
   WorldStorage(WorldChunks const& chunks, WorldGeneratorFacadePtr const& generatorFacade);
   ~WorldStorage();
+  // Owning world thread only: capacity of a RAM-backed working database.
+  size_t memoryDatabaseCapacity() const;
 
   VersionedJson worldMetadata();
   void setWorldMetadata(VersionedJson const& metadata);

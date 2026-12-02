@@ -1,6 +1,7 @@
 #include "StarUniverseServer.hpp"
 #include "StarSwitch2Diagnostics.hpp"
 #include "StarSwitch2WaitProfile.hpp"
+#include "StarWorldMemoryProfile.hpp"
 #include "StarAiDatabase.hpp"
 #include "StarAssets.hpp"
 #include "StarBuffer.hpp"
@@ -1251,6 +1252,7 @@ void UniverseServer::arriveShips() {
     // world is loaded, ship has arrived
     clientContext->setShipCoordinate(coordinate);
     clientContext->setShipLocation(location);
+    STAR_WORLD_MEMORY_SNAPSHOT("ship-arrival-begin",nullptr,Root::singleton().assets().get());
 
     if (auto clientShip = createWorld(ClientShipWorldId(clientContext->playerUuid()))) {
       auto skyParameters = clientSystem->clientSkyParameters(clientId);
@@ -1263,6 +1265,7 @@ void UniverseServer::arriveShips() {
           clientContext->setOrbitWarpAction(clientSystem->clientWarpAction(clientId));
       }
     }
+    STAR_WORLD_MEMORY_SNAPSHOT("ship-arrived",nullptr,Root::singleton().assets().get());
     return true;
   });
 }
@@ -1383,6 +1386,11 @@ void UniverseServer::shutdownInactiveWorlds() {
       }
 
       if (world->isJoined()) {
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+        char const* memoryKind=worldId.is<ClientShipWorldId>()?"ship":worldId.is<CelestialWorldId>()?"planet":"instance";
+        STAR_WORLD_MEMORY_SNAPSHOT("world-before-unload",memoryKind,Root::singleton().assets().get());
+        auto memoryLifetime=world->worldServerLifetime();
+#endif
         auto kickClients = world->clients();
         if (!kickClients.empty()) {
           Logger::info("UniverseServer: World {} shutdown, kicking {} players to their own ships", worldId, world->clients().size());
@@ -1406,6 +1414,12 @@ void UniverseServer::shutdownInactiveWorlds() {
           if (m_tempWorldIndex.contains(*instanceWorldId))
             m_tempWorldIndex[*instanceWorldId].first = m_universeClock->milliseconds();
         }
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+        // Release this already-unloaded local reference at the end of the
+        // iteration. Other owners are left alone and reported explicitly.
+        world.reset();
+        Switch2WorldMemory::worldUnloaded(memoryKind,memoryLifetime.expired(),Root::singleton().assets().get());
+#endif
       }
     }
   }
@@ -2568,6 +2582,7 @@ Maybe<WorkerPoolPromise<WorldServerThreadPtr>> UniverseServer::shipWorldPromise(
 
   return m_workerPool.addProducer<WorldServerThreadPtr>([this, clientShipWorldId, clientContext, speciesShips, celestialDatabase, universeClock]() {
     WorldServerPtr shipWorld;
+    STAR_WORLD_MEMORY_SNAPSHOT("ship-prepare",nullptr,Root::singleton().assets().get());
 
     auto shipChunks = clientContext->shipChunks();
     if (!shipChunks.empty()) {
@@ -2576,6 +2591,7 @@ Maybe<WorkerPoolPromise<WorldServerThreadPtr>> UniverseServer::shipWorldPromise(
         shipWorld = makeObject<WorldServer>(shipChunks);
         shipWorld->init(false);
       } catch (std::exception const& e) {
+        rethrowIfMemoryError(e);
         Logger::error("UniverseServer: Could not load client ship {}, resetting ship to default state! {}",
             clientShipWorldId, outputException(e, false));
       }
@@ -2628,6 +2644,7 @@ Maybe<WorkerPoolPromise<WorldServerThreadPtr>> UniverseServer::shipWorldPromise(
       shipWorld->setOrbitalSky(celestialSkyParameters(clientContext->shipCoordinate()));
 
     shipWorld->initLua(this);
+    STAR_WORLD_MEMORY_SNAPSHOT("ship-ready",nullptr,Root::singleton().assets().get());
 
     auto shipWorldThread = make_shared<WorldServerThread>(shipWorld, ClientShipWorldId(clientShipWorldId));
     shipWorldThread->setPause(m_pause);
@@ -2651,13 +2668,18 @@ Maybe<WorkerPoolPromise<WorldServerThreadPtr>> UniverseServer::celestialWorldPro
     WorldServerPtr worldServer;
     String storageFile = File::relativeTo(storageDirectory, strf("{}.world", celestialWorldId.filename()));
     if (File::isFile(storageFile)) {
+      STAR_WORLD_MEMORY_SNAPSHOT("planet-before-load",storageFile.utf8().c_str(),Root::singleton().assets().get());
       WorldStorage::repackWorldFile(storageFile, strf("celestial world at '{}'", storageFile));
 
       try {
         Logger::info("UniverseServer: Loading celestial world {}", celestialWorldId);
         worldServer = makeObject<WorldServer>(File::open(storageFile, IOMode::ReadWrite));
         worldServer->init(false);
+        STAR_WORLD_MEMORY_SNAPSHOT("planet-after-load",storageFile.utf8().c_str(),Root::singleton().assets().get());
       } catch (std::exception const& e) {
+        // Allocation failure is not evidence of a corrupt save. Keep the
+        // original world and propagate the error instead of regenerating it.
+        rethrowIfMemoryError(e);
         Logger::error("UniverseServer: Could not load celestial world {}, removing! Cause: {}",
             celestialWorldId, outputException(e, false));
         File::rename(storageFile, strf("{}.{}.fail", storageFile, Time::millisecondsSinceEpoch()));
@@ -2666,15 +2688,18 @@ Maybe<WorkerPoolPromise<WorldServerThreadPtr>> UniverseServer::celestialWorldPro
 
     if (!worldServer) {
       Logger::info("UniverseServer: Creating celestial world {}", celestialWorldId);
+      STAR_WORLD_MEMORY_SNAPSHOT("planet-before-generate",storageFile.utf8().c_str(),Root::singleton().assets().get());
       auto worldTemplate = make_shared<WorldTemplate>(celestialWorldId, celestialDatabase);
       worldServer = makeObject<WorldServer>(worldTemplate, File::open(storageFile, IOMode::ReadWrite | IOMode::Truncate));
       worldServer->init(true);
+      STAR_WORLD_MEMORY_SNAPSHOT("planet-after-generate",storageFile.utf8().c_str(),Root::singleton().assets().get());
     }
 
     worldServer->setUniverseSettings(m_universeSettings);
     worldServer->setReferenceClock(universeClock);
     worldServer->initLua(this);
 
+    STAR_WORLD_MEMORY_SNAPSHOT("planet-ready",storageFile.utf8().c_str(),Root::singleton().assets().get());
     auto worldThread = make_shared<WorldServerThread>(worldServer, celestialWorldId);
     worldThread->setPause(m_pause);
     worldThread->start();
@@ -2688,6 +2713,7 @@ Maybe<WorkerPoolPromise<WorldServerThreadPtr>> UniverseServer::instanceWorldProm
   auto storageDirectory = m_storageDirectory;
   auto universeClock = m_universeClock;
   return m_workerPool.addProducer<WorldServerThreadPtr>([this, storageDirectory, instanceWorldId, universeClock]() {
+    STAR_WORLD_MEMORY_SNAPSHOT("instance-prepare",instanceWorldId.instance.utf8().c_str(),Root::singleton().assets().get());
     Json worldConfig = Root::singleton().assets()->json("/instance_worlds.config").get(instanceWorldId.instance);
     uint64_t worldSeed;
     if (worldConfig.contains("seed"))
@@ -2739,6 +2765,7 @@ Maybe<WorkerPoolPromise<WorldServerThreadPtr>> UniverseServer::instanceWorldProm
           worldServer->init(false);
           worldExisted = true;
         } catch (std::exception const& e) {
+          rethrowIfMemoryError(e);
           Logger::error("UniverseServer: Could not load persistent unique instance world {}, removing! Cause: {}",
               instanceWorldId.instance, outputException(e, false));
           File::rename(storageFile, strf("{}.{}.fail", storageFile, Time::millisecondsSinceEpoch()));
@@ -2763,6 +2790,7 @@ Maybe<WorkerPoolPromise<WorldServerThreadPtr>> UniverseServer::instanceWorldProm
               worldServer->init(false);
               worldExisted = true;
             } catch (std::exception const& e) {
+              rethrowIfMemoryError(e);
               Logger::error("UniverseServer: Could not load temporary instance world '{}', re-creating cause: {}",
                   instanceWorldId, outputException(e, false));
             }
@@ -2800,6 +2828,7 @@ Maybe<WorkerPoolPromise<WorldServerThreadPtr>> UniverseServer::instanceWorldProm
 
     worldServer->initLua(this);
 
+    STAR_WORLD_MEMORY_SNAPSHOT("instance-ready",instanceWorldId.instance.utf8().c_str(),Root::singleton().assets().get());
     auto worldThread = make_shared<WorldServerThread>(worldServer, instanceWorldId);
     worldThread->setPause(m_pause);
     worldThread->start();
@@ -2825,6 +2854,7 @@ SystemWorldServerThreadPtr UniverseServer::createSystemWorld(Vec3I const& locati
         systemWorld = makeObject<SystemWorldServer>(store, m_universeClock, m_celestialDatabase);
         loadedFromStorage = true;
       } catch (std::exception const& e) {
+        rethrowIfMemoryError(e);
         Logger::error("UniverseServer: Failed to load system {} from disk storage, re-creating. Cause: {}", location, outputException(e, false));
         File::rename(storageFile, strf("{}.{}.fail", storageFile, Time::millisecondsSinceEpoch()));
         loadedFromStorage = false;

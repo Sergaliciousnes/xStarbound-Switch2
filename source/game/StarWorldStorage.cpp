@@ -76,6 +76,7 @@ void WorldStorage::repackWorldFile(String const& fileName, String const& fileTyp
         success = false;
       }
     } catch (const std::exception& e) {
+      rethrowIfMemoryError(e);
       Logger::error("WorldStorage: Caught exception while repacking {}, using backup: {}", fileType, e.what());
     }
     if (success) {
@@ -195,6 +196,11 @@ WorldStorage::WorldStorage(WorldChunks const& chunks, WorldGeneratorFacadePtr co
   Vec2U worldSize = readWorldMetadata(*m_db.find(metadataKey())).worldSize;
   m_tileArray = make_shared<ServerTileSectorArray>(worldSize);
   m_entityMap = make_shared<EntityMap>(worldSize, MinServerEntityId, MaxServerEntityId);
+}
+
+size_t WorldStorage::memoryDatabaseCapacity() const {
+  auto buffer=std::dynamic_pointer_cast<Buffer>(m_db.ioDevice());
+  return buffer?buffer->data().capacity():0;
 }
 
 WorldStorage::~WorldStorage() {
@@ -815,6 +821,8 @@ void WorldStorage::loadSectorToLevel(Sector const& sector, SectorLoadLevel targe
           try {
             addedEntities.append(entityFactory->loadVersionedEntity(entityStore));
           } catch (std::exception const& e) {
+            // Do not silently drop a saved entity because memory is exhausted.
+            rethrowIfMemoryError(e);
             Logger::warn("WorldStorage: Failed to deserialise entity: {}", outputException(e, true));
             Logger::warn("[xServer] Entity data: {}", entityStore.toJson().repr(2));
           }

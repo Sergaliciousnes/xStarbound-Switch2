@@ -134,6 +134,7 @@ namespace {
 }
 
 class CompressedAudioImpl {
+  friend class Audio;
 public:
   static size_t readFunc(void* ptr, size_t size, size_t nmemb, void* datasource) {
     return static_cast<ExternalBuffer*>(datasource)->read((char*)ptr, size * nmemb) / size;
@@ -248,6 +249,7 @@ private:
 };
 
 class UncompressedAudioImpl {
+  friend class Audio;
 public:
   UncompressedAudioImpl(UncompressedAudioImpl const& impl) {
     m_channels = impl.m_channels;
@@ -372,6 +374,12 @@ Audio& Audio::operator=(Audio&& audio) {
   m_compressed = std::move(audio.m_compressed);
   m_uncompressed = std::move(audio.m_uncompressed);
   return *this;
+}
+
+size_t Audio::payloadCapacity() const {
+  if(m_uncompressed)return m_uncompressed->m_audioData?m_uncompressed->m_audioData->capacity():0;
+  if(m_compressed)return m_compressed->m_audioData?m_compressed->m_audioData->capacity():0;
+  return 0;
 }
 
 unsigned Audio::channels() const {

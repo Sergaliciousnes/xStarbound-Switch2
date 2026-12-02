@@ -1,5 +1,8 @@
 #include "StarSwitch2WaitProfile.hpp"
 #include "StarWorldClient.hpp"
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+#include "StarRetainedMemory.hpp"
+#endif
 #include "StarSwitch2ExplorationProfile.hpp"
 #include "StarSwitch2Diagnostics.hpp"
 #include "StarSwitch2FrameProfile.hpp"
@@ -1710,6 +1713,14 @@ void WorldClient::update(float dt) {
   }
 
   STAR_LOG_MAP_SET("client_entities", m_entityMap->size());
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  auto memoryNow=uint64_t(Time::monotonicMilliseconds());
+  if(memoryNow>=m_memorySampleDeadline){
+    auto sectors=m_tileArray->loadedSectorCount();
+    RetainedMemory::publish(this,RetainedMemory::Kind::ClientTiles,memoryNow,uint64_t(sectors)*sizeof(ClientTileSectorArray::Array),sectors);
+    m_memorySampleDeadline=memoryNow+15000;
+  }
+#endif
   STAR_LOG_MAP_SET("client_sectors", toString(loadedSectors.size()));
   if (GameObjectRegistry::smugglingEnabled())
     STAR_LOG_MAP_SET("client_lua_mem", m_luaRoot->luaMemoryUsage());
@@ -2261,6 +2272,9 @@ void WorldClient::initWorld(WorldStartPacket const& startPacket) {
 }
 
 void WorldClient::clearWorld() {
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  RetainedMemory::remove(this,RetainedMemory::Kind::ClientTiles);m_memorySampleDeadline=0;
+#endif
   // FezzedOne: Fix for a vanilla bug discovered by @Bottinator22 where this never gets cleaned up on world changes while
   // the client is connected. That said, this is a relatively minor bug. `FindUniqueEntity` packets sent to a server
   // require the server to always send a `FindUniqueEntityResponse` back.

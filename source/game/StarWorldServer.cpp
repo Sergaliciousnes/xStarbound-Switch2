@@ -1,4 +1,7 @@
 #include "StarWorldServer.hpp"
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+#include "StarRetainedMemory.hpp"
+#endif
 #include "StarSwitch2SimulationProfile.hpp"
 #include "StarBiome.hpp"
 #include "StarBiomeDatabase.hpp"
@@ -89,6 +92,9 @@ WorldServer::WorldServer(WorldChunks const& chunks) : m_preUninitialized(false) 
 }
 
 WorldServer::~WorldServer() {
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  RetainedMemory::remove(this,RetainedMemory::Kind::ServerTiles);
+#endif
   ZoneScoped;
 
   if (!m_preUninitialized) {
@@ -1067,6 +1073,14 @@ void WorldServer::update(float dt) {
   }
 
   m_expiryTimer.tick(dt);
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  auto memoryNow=uint64_t(Time::monotonicMilliseconds());
+  if(memoryNow>=m_memorySampleDeadline){
+    auto sectors=m_tileArray->loadedSectorCount();
+    RetainedMemory::publish(this,RetainedMemory::Kind::ServerTiles,memoryNow,uint64_t(sectors)*sizeof(ServerTileSectorArray::Array),sectors,m_worldStorage->memoryDatabaseCapacity());
+    m_memorySampleDeadline=memoryNow+15000;
+  }
+#endif
 
   STAR_LOG_MAP_SET(strf("server_{}_entities", m_worldId), strf("{} in {} sectors", m_entityMap->size(), m_tileArray->loadedSectorCount()));
   STAR_LOG_MAP_SET(strf("server_{}_time", m_worldId), strf("age = {:4.2f}, day = {:4.2f}/{:4.2f}s", epochTime(), timeOfDay(), dayLength()));

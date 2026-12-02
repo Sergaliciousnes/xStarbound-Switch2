@@ -44,6 +44,13 @@ public:
 
   size_t scriptCacheMemoryUsage() const;
   void clearScriptCache() const;
+  struct ScriptMemorySnapshot {
+    uint64_t caches=0,busy=0,overflow=0,entries=0,codeBytes=0,codeCapacity=0;
+    uint64_t sharedCaches=0,sharedBusy=0,sharedOverflow=0,sharedEntries=0,sharedSourceBytes=0,sharedCodeBytes=0;
+    bool available=false,sharedAvailable=false;
+  };
+  // Cached serialized scripts only; never inspects another thread's Lua state.
+  static ScriptMemorySnapshot scriptMemorySnapshot() noexcept;
 
   void addCallbacks(String const& groupName, LuaCallbacks const& callbacks);
 
@@ -51,6 +58,8 @@ public:
 private:
   class ScriptCache {
   public:
+    ScriptCache();
+    ~ScriptCache();
     void loadScript(LuaEngine& engine, String const& assetPath);
     bool scriptLoaded(String const& assetPath) const;
     void unloadScript(String const& assetPath);

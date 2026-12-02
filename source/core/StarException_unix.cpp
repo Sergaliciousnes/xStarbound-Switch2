@@ -6,6 +6,7 @@
 #include <execinfo.h>
 #endif
 #include <cstdlib>
+#include <cstring>
 
 namespace Star {
 
@@ -67,6 +68,7 @@ const char* StarException::what() const throw() {
 }
 
 StarException::StarException(char const* type, std::string message, bool genStackTrace) noexcept {
+  m_memoryError = std::strcmp(type, "MemoryException") == 0;
   auto printException = [](std::ostream& os, bool fullStacktrace, char const* type, std::string message, Maybe<StackCapture> stack) {
     os << "(" << type << ")";
     if (!message.empty())
@@ -83,6 +85,7 @@ StarException::StarException(char const* type, std::string message, bool genStac
 
 StarException::StarException(char const* type, std::string message, std::exception const& cause) noexcept
   : StarException(type, std::move(message)) {
+  m_memoryError = m_memoryError || Star::isMemoryError(cause);
   auto printException = [](std::ostream& os, bool fullStacktrace, function<void(std::ostream&, bool)> self, function<void(std::ostream&, bool)> cause) {
     self(os, fullStacktrace);
     os << std::endl << "Caused by: ";

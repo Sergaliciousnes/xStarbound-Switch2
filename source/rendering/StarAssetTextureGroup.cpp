@@ -5,6 +5,9 @@
 #include "StarIterator.hpp"
 #include "StarRoot.hpp"
 #include "StarTime.hpp"
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+#include "StarRetainedMemory.hpp"
+#endif
 #include "StarRenderProfiling.hpp"
 #include <algorithm>
 #include <unordered_map>
@@ -22,6 +25,12 @@ TexturePtr AssetTextureGroup::loadTexture(AssetPath const& imagePath) {
   return loadTexture(imagePath, false);
 }
 
+AssetTextureGroup::~AssetTextureGroup() {
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  RetainedMemory::remove(this,RetainedMemory::Kind::TextureImages);
+#endif
+}
+
 TexturePtr AssetTextureGroup::tryTexture(AssetPath const& imagePath) {
   return loadTexture(imagePath, true);
 }
@@ -31,6 +40,15 @@ bool AssetTextureGroup::textureLoaded(AssetPath const& imagePath) const {
 }
 
 void AssetTextureGroup::cleanup(int64_t textureTimeout) {
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  auto memoryNow=uint64_t(Time::monotonicMilliseconds());
+  if(memoryNow>=m_memorySampleDeadline){
+    uint64_t bytes=0;
+    for(auto const& entry:m_textureDeduplicationMap)bytes+=uint64_t(entry.first->width())*entry.first->height()*entry.first->bytesPerPixel();
+    RetainedMemory::publish(this,RetainedMemory::Kind::TextureImages,memoryNow,bytes,m_textureDeduplicationMap.size());
+    m_memorySampleDeadline=memoryNow+15000;
+  }
+#endif
   STAR_RENDER_ZONE("Asset texture cache cleanup");
   if (m_reloadTracker->pullTriggered()) {
     m_textureMap.clear();

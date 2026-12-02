@@ -1,4 +1,4 @@
-# xStarbound for Nintendo Switch 2 — Upstream Update & SDK Refresh
+# xStarbound for Nintendo Switch 2 — Memory Management Update
 
 ## REQUIRED FIRST: copy packed.pak from your own Steam installation
 
@@ -91,7 +91,9 @@ Switch 2 port source: https://github.com/Sergaliciousnes/xStarbound-Switch2/tree
 
 The game renders at **1920×1080** using Vulkan/OunceVK. It retains the tested performance improvements, including rpmalloc, asset/texture caches, bootstrap bytecode caching and RAM-backed temporary shipworld working storage. Persistent saves still go to the SD card.
 
-Extended profiling, allocation tracing, exploration/server captures, startup asset tracing, diagnostic watchdogs and startup regression tests are **disabled**. The small **FPS / frame-time display remains enabled** for performance feedback. Normal startup, error and game logs are retained.
+Reusable allocator overflow spans reduce repeated backing growth during exploration and world travel. The game keeps 1 MiB backing groups and a 6 GiB allocator backing ceiling.
+
+Extended profiling, allocation tracing, exploration/server captures, world-memory snapshots, dedicated allocation-failure captures, startup asset tracing, diagnostic watchdogs and startup regression tests are **disabled**. The memory overlay is hidden. The small **FPS / frame-time display remains enabled** for performance feedback. Normal startup, error and game logs are retained.
 
 Single-player is the tested focus. Multiplayer and every mod combination have not been validated on this port. Steam platform integration and automatic Workshop downloading are disabled.
 

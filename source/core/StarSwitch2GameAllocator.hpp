@@ -2,7 +2,7 @@
 #include <cstddef>
 #include <cstdio>
 namespace Star::Switch2GameAllocator {
-bool initialize(size_t budget=size_t(4ULL*1024*1024*1024));
+bool initialize(size_t budget=size_t(6ULL*1024*1024*1024));
 void* allocate(size_t size);
 void* resize(void* pointer,size_t size);
 void release(void* pointer,size_t alignment=0) noexcept;

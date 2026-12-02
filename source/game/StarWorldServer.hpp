@@ -440,6 +440,7 @@ private:
   String m_worldId;
 
   GameTimer m_expiryTimer;
+  uint64_t m_memorySampleDeadline=0;
 };
 
 } // namespace Star

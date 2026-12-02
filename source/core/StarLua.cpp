@@ -4,6 +4,9 @@
 #include "StarArray.hpp"
 #include "StarLogging.hpp"
 #include "StarTime.hpp"
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+#include "StarRetainedMemory.hpp"
+#endif
 
 #ifdef TRACY_ENABLE
 #include "tracy/Tracy.hpp"
@@ -461,6 +464,9 @@ LuaEnginePtr LuaEngine::create(bool safe) {
 #ifdef TRACY_ENABLE
   tracy::LuaRegister(self->m_state); // Adds `tracy` table when Tracy is enabled.
 #endif
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  RetainedMemory::publish(self.get(),RetainedMemory::Kind::LuaVm,Time::monotonicMilliseconds(),self->memoryUsage(),1);
+#endif
   return self;
 }
 
@@ -468,6 +474,10 @@ LuaEngine::~LuaEngine() {
   // If we've had a stack space leak, this will not be zero
   starAssert(lua_gettop(m_state) == 0);
   lua_close(m_state);
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  RetainedMemory::remove(this,RetainedMemory::Kind::LuaVm);
+  RetainedMemory::remove(this,RetainedMemory::Kind::LuaGc);
+#endif
 }
 
 void LuaEngine::setInstructionLimit(uint64_t instructionLimit) {
@@ -649,6 +659,11 @@ LuaContext LuaEngine::createContext() {
 }
 
 void LuaEngine::collectGarbage(Maybe<unsigned> steps) {
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  auto memoryNow=Time::monotonicMilliseconds();
+  bool sample=uint64_t(memoryNow)>=m_memorySampleDeadline;
+  size_t before=sample?memoryUsage():0;
+#endif
   Switch2FrameProfile::Zone gcZone(Switch2FrameProfile::Phase::LuaGc);
   for (auto handleIndex : take(m_handleFree)) {
     lua_pushnil(m_handleThread);
@@ -659,6 +674,14 @@ void LuaEngine::collectGarbage(Maybe<unsigned> steps) {
     lua_gc(m_state, LUA_GCSTEP, *steps);
   else
     lua_gc(m_state, LUA_GCCOLLECT, 0);
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  if(sample){
+    auto after=memoryUsage();
+    RetainedMemory::publish(this,RetainedMemory::Kind::LuaVm,memoryNow,after,1);
+    RetainedMemory::publish(this,RetainedMemory::Kind::LuaGc,memoryNow,after,1,before);
+    m_memorySampleDeadline=uint64_t(memoryNow)+1000;
+  }
+#endif
 }
 
 void LuaEngine::setAutoGarbageCollection(bool autoGarbageCollection) {
@@ -1405,6 +1428,15 @@ void LuaEngine::incrementRecursionLevel() {
 void LuaEngine::decrementRecursionLevel() {
   starAssert(m_recursionLevel != 0);
   --m_recursionLevel;
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  if(!m_recursionLevel){
+    auto now=uint64_t(Time::monotonicMilliseconds());
+    if(now>=m_memorySampleDeadline){
+      RetainedMemory::publish(this,RetainedMemory::Kind::LuaVm,now,memoryUsage(),1);
+      m_memorySampleDeadline=now+1000;
+    }
+  }
+#endif
 }
 
 void LuaEngine::updateCountHook() {

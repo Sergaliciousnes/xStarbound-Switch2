@@ -7,6 +7,9 @@
 #include <cstring>
 #include <new>
 #include <thread>
+#ifndef STAR_SWITCH2_RPMALLOC_MAP_SPANS
+#define STAR_SWITCH2_RPMALLOC_MAP_SPANS 16
+#endif
 #ifdef STAR_SWITCH2_SHARED_BOUNDARY_TEST
 #include <stdexcept>
 extern "C" void* boundarySdkAllocate();
@@ -52,6 +55,9 @@ int main(int argc,char** argv){
   bool ok=check(earlyCpp&&earlyC&&!G::owns(earlyCpp)&&!G::owns(earlyC),f,"early SDK ownership");
   ok&=check(G::initialize(64*1024*1024),f,"initialize");if(!ok){std::fclose(f);return 1;}
   ::operator delete(earlyCpp);earlyCpp=nullptr;
+#if defined(STAR_GAME_ALLOCATOR_HOST) && defined(STAR_SWITCH2_WORLD_MEMORY_PROFILE)
+  ok&=check(Star::RpmallocCandidate::testPartialMappingAccounting(),f,"partial retirements remain charged until complete mapping release");
+#endif
 #ifdef STAR_SWITCH2_SHARED_BOUNDARY_TEST
   auto boundaryCheck=[&]{
     auto sdk=boundarySdkAllocate();
@@ -95,6 +101,16 @@ int main(int argc,char** argv){
   std::array<unsigned char*,256> remote{};
   std::thread producer([&]{for(unsigned i=0;i<remote.size();++i){remote[i]=new unsigned char[128];std::memset(remote[i],int(i),128);}});producer.join();
   for(unsigned i=0;i<remote.size();++i){ok&=G::owns(remote[i]);for(unsigned j=0;j<128;++j)ok&=remote[i][j]==static_cast<unsigned char>(i);delete[] remote[i];}
+  auto beforeBudget=Star::RpmallocCandidate::memoryFailureSnapshot();
+  auto overBudget=G::allocate(96*1024*1024);
+  ok&=check(!overBudget,f,"backing budget rejects without exhausting host RAM");
+  if(overBudget)G::release(overBudget);
+  auto afterBudget=Star::RpmallocCandidate::memoryFailureSnapshot();
+  ok&=check(afterBudget.available&&afterBudget.budgetRejected>beforeBudget.budgetRejected&&afterBudget.backing.current==beforeBudget.backing.current,f,"budget rejection accounting rolls back reservation");
+  auto original=static_cast<unsigned char*>(G::allocate(128));std::memset(original,0x5a,128);
+  auto failedResize=G::resize(original,96*1024*1024);
+  ok&=check(!failedResize&&original[0]==0x5a&&original[127]==0x5a,f,"failed realloc preserves original allocation");
+  if(failedResize)G::release(failedResize);else G::release(original);
   Star::RpmallocCandidate::rejectNewBacking(true);
   volatile size_t huge=128*1024*1024;auto np=::operator new(huge,std::nothrow);ok&=check(!np,f,"nothrow failure");if(np)::operator delete(np);
   bool threw=false;try{auto q=::operator new(huge);::operator delete(q);}catch(std::bad_alloc const&){threw=true;}ok&=check(threw,f,"throwing new failure");
@@ -104,6 +120,12 @@ int main(int argc,char** argv){
   Star::RpmallocCandidate::rejectNewBacking(false);
   auto recovered=new int(9);ok&=*recovered==9&&G::owns(recovered);delete recovered;
   auto stats=Star::RpmallocCandidate::backing();ok&=check(stats.errors==0&&stats.peak<=64*1024*1024,f,"backing accounting");
+#if defined(STAR_GAME_ALLOCATOR_HOST) && defined(STAR_SWITCH2_WORLD_MEMORY_PROFILE)
+  auto mappingStats=Star::RpmallocCandidate::memoryFailureSnapshot();
+  uint64_t bucketCount=0;for(auto bucket:mappingStats.retiredBuckets)bucketCount+=bucket;
+  ok&=check(bucketCount==mappingStats.backing.active&&mappingStats.mapSpans==STAR_SWITCH2_RPMALLOC_MAP_SPANS,f,"mapping retirement histogram and configured group size");
+  ok&=check(mappingStats.available&&mappingStats.partialAccountingErrors==0&&mappingStats.partialRetainedBytes<=mappingStats.sdkBackingBytes,f,"real rpmalloc partial-unmap callbacks stay within mapping bounds");
+#endif
   auto threads=G::threads();ok&=check(threads.registered==threads.exited+1&&threads.exited>=5,f,"worker heap cleanup callbacks");
   G::report(f,"routing-tests-complete");std::fprintf(f,"routing-tests=%s; allocator deliberately alive for late static destruction\n",ok?"verified":"FAILED");std::fclose(f);return ok?0:1;
 }

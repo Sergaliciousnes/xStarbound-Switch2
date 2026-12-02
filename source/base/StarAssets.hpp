@@ -286,6 +286,17 @@ public:
   // Run a cleanup pass and remove any assets past their time to live.
   void cleanup();
 
+  struct MemoryCacheSnapshot {
+    uint64_t entries=0,queued=0,nullEntries=0,persistent=0,forcedPersistent=0;
+    uint64_t json=0,images=0,audio=0,fonts=0,bytes=0;
+    uint64_t uniqueImages=0,imagePayloadBytes=0,rawCapacityEntrySum=0,aliases=0,references=0;
+    uint64_t scriptSources=0,scriptSourceBytes=0,scriptSourceCapacity=0;
+    uint64_t encodedAudioCapacity=0,pcmAudioCapacity=0;
+    bool available=false,imagePayloadComplete=true;
+  };
+  // Caller supplies bounded scratch storage; no allocations or cache mutations.
+  MemoryCacheSnapshot memoryCacheSnapshot(Image const** imageScratch,size_t capacity) const noexcept;
+
   // From OpenStarbound: Hot-reload assets.
   void hotReload();
 

@@ -2,6 +2,10 @@
 #include "StarSwitch2IoProfile.hpp"
 #include "StarAssets.hpp"
 #include "StarSwitch2ExplorationProfile.hpp"
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+#include "StarMemorySnapshotRegistry.hpp"
+#include <array>
+#endif
 
 #ifdef TRACY_ENABLE
   #include "tracy/Tracy.hpp"
@@ -12,6 +16,48 @@
 #endif
 
 namespace Star {
+
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+namespace {
+MemorySnapshotRegistry<void,512>& scriptMemoryRegistry() {
+  // Process-lifetime metadata, including during late Lua/context destruction.
+  static auto* registry=new MemorySnapshotRegistry<void,512>;
+  return *registry;
+}
+}
+#endif
+
+LuaRoot::ScriptCache::ScriptCache() {
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  scriptMemoryRegistry().add(this);
+#endif
+}
+LuaRoot::ScriptCache::~ScriptCache() {
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  scriptMemoryRegistry().remove(this);
+#endif
+}
+
+LuaRoot::ScriptMemorySnapshot LuaRoot::scriptMemorySnapshot() noexcept {
+  ScriptMemorySnapshot result;
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  try {
+    size_t overflow=0;
+    result.available=scriptMemoryRegistry().tryVisit([&](void* pointer){
+      auto cache=static_cast<ScriptCache*>(pointer);++result.caches;
+      RecursiveMutexLocker lock(cache->mutex,false);
+      if(!lock.tryLock()){++result.busy;return;}
+      result.entries+=cache->scripts.size();
+      for(auto const& script:cache->scripts){result.codeBytes+=script.second.size();result.codeCapacity+=script.second.capacity();}
+    },overflow);
+    result.overflow=overflow;
+    auto shared=LuaBytecodeCache::allMemorySnapshots();
+    result.sharedAvailable=shared.available;result.sharedCaches=shared.caches;result.sharedBusy=shared.busy;result.sharedOverflow=shared.overflow;
+    result.sharedEntries=shared.entries;result.sharedSourceBytes=shared.sourceBytes;result.sharedCodeBytes=shared.codeBytes;
+  }catch(...){return {};}
+#endif
+  return result;
+}
 
 LuaRoot::LuaRoot() {
   auto& root = Root::singleton();
@@ -33,6 +79,7 @@ LuaRoot::~LuaRoot() {
 }
 
 void LuaRoot::setBytecodeCache(shared_ptr<LuaBytecodeCache> cache) {
+  RecursiveMutexLocker locker(m_scriptCache->mutex);
   m_scriptCache->sharedBytecode = std::move(cache);
 }
 

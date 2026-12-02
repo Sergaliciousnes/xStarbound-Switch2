@@ -1131,6 +1131,8 @@ private:
   Maybe<Json> stackTableToJson(lua_State* state, int index, int depth, bool& fallback);
 
   lua_State* m_state;
+  // Diagnostic sampling deadline; present in all builds to keep class layout stable.
+  uint64_t m_memorySampleDeadline=0;
   int m_pcallTracebackMessageHandlerRegistryId;
   int m_scriptDefaultEnvRegistryId;
   int m_wrappedFunctionMetatableRegistryId;

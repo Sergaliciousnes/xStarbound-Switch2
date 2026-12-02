@@ -62,12 +62,16 @@ void sdkFree(void* p,size_t alignment){
 void* alignedAllocate(size_t n,size_t alignment){
   if(!alignment||alignment<=alignof(std::max_align_t))return allocate(n);
   if(alignment&(alignment-1)){errno=EINVAL;return nullptr;}
-  if(route()&&alignment<65536){if(!heap()){errno=ENOMEM;return nullptr;}return RP::aligned(alignment,n);}
+  if(route()&&alignment<65536){
+    if(!heap()){errno=ENOMEM;RP::reportMemoryFailure("thread-heap-initialization",n,alignment);return nullptr;}
+    auto p=RP::aligned(alignment,n);if(!p&&n)RP::reportMemoryFailure("game-aligned-allocate",n,alignment);return p;
+  }
 #ifdef STAR_GAME_ALLOCATOR_HOST
-  return _aligned_malloc(n,alignment);
+  auto p=_aligned_malloc(n,alignment);
 #else
-  return ::memalign(alignment,n);
+  auto p=::memalign(alignment,n);
 #endif
+  if(!p&&n)RP::reportMemoryFailure("sdk-aligned-allocate",n,alignment);return p;
 }
 }
 bool active() noexcept{return enabled.load(std::memory_order_acquire);}
@@ -85,23 +89,29 @@ bool initialize(size_t budget){
   if(!setThreadKey())return false;
   backingBudget=budget;enabled.store(true,std::memory_order_release);return true;
 }
-void* allocate(size_t n){if(!route())return std::malloc(n);if(!heap()){errno=ENOMEM;return nullptr;}return RP::allocate(n);}
+void* allocate(size_t n){
+  if(!route()){auto p=std::malloc(n);if(!p&&n)RP::reportMemoryFailure("sdk-allocate",n);return p;}
+  if(!heap()){errno=ENOMEM;RP::reportMemoryFailure("thread-heap-initialization",n);return nullptr;}
+  auto p=RP::allocate(n);if(!p&&n)RP::reportMemoryFailure("game-allocate",n);return p;
+}
 void* sdkResize(void* p,size_t n){
 #ifdef STAR_GAME_ALLOCATOR_HOST
-  return std::realloc(p,n);
+  auto result=std::realloc(p,n);
 #else
-  return __real_realloc(p,n);
+  auto result=__real_realloc(p,n);
 #endif
+  if(!result&&n)RP::reportMemoryFailure("sdk-reallocate",n);return result;
 }
 void* resize(void* p,size_t n){
   if(!p)return allocate(n);
   if(!owns(p))return sdkResize(p,n);
   if(!route()){
     if(!n){RP::release(p);return nullptr;}
-    auto q=std::malloc(n);if(!q)return nullptr;
+    auto q=std::malloc(n);if(!q){RP::reportMemoryFailure("retiring-thread-sdk-allocate",n);return nullptr;}
     std::memcpy(q,p,std::min(n,rpmalloc_usable_size(p)));RP::release(p);return q;
   }
-  if(!heap()){errno=ENOMEM;return nullptr;}return RP::resize(p,n);
+  if(!heap()){errno=ENOMEM;RP::reportMemoryFailure("thread-heap-initialization",n);return nullptr;}
+  auto result=RP::resize(p,n);if(!result&&n)RP::reportMemoryFailure("game-reallocate",n);return result;
 }
 void release(void* p,size_t alignment) noexcept {if(!p)return;if(owns(p))RP::release(p);else sdkFree(p,alignment);}
 void* cppAllocate(size_t n,size_t alignment){if(!n)n=1;for(;;){if(void* p=alignedAllocate(n,alignment))return p;auto handler=std::get_new_handler();if(!handler)throw std::bad_alloc();handler();}}

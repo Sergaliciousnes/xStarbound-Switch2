@@ -1369,6 +1369,14 @@ int runMainApplication(ApplicationUPtr application, StringList cmdLineArgs) {
     else
       Logger::warn("Network: Horizon socket initialization failed (Result 0x{:08x}); multiplayer unavailable, single-player remains available", socketSession.result());
     Logger::info("Switch 2: build profile {}", STAR_BUILD_PROFILE);
+#ifdef STAR_SWITCH2_GAME_RPMALLOC
+#ifdef STAR_SWITCH2_MEMORY_FAILURE_LOG
+    Logger::info("Switch 2 memory diagnostics: allocation failures only, sdmc:/xstarbound-memory-failures.log");
+#endif
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+    Logger::info("Switch 2 world memory snapshots: transitions and 15s samples, sdmc:/xstarbound-world-memory.log");
+#endif
+#endif
 #ifdef STAR_SWITCH2_SHARED_RUNTIME
     Logger::info("Switch 2 SDK linkage: shared libounce/libstdc++/OunceVK (experimental)");
 #endif

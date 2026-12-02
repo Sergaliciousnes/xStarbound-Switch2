@@ -27,6 +27,9 @@ BTreeDatabase::BTreeDatabase(float freeSpaceThreshold) : m_freeSpaceThreshold(fr
   m_root = InvalidBlockIndex;
   m_rootIsLeaf = false;
   m_usingAltRoot = false;
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  m_readBlockCache.registerMemoryProfile();
+#endif
 }
 
 BTreeDatabase::BTreeDatabase() : BTreeDatabase(0.05f) {}
@@ -38,6 +41,9 @@ BTreeDatabase::BTreeDatabase(String const& contentIdentifier, size_t keySize, fl
 }
 
 BTreeDatabase::~BTreeDatabase() {
+#ifdef STAR_SWITCH2_WORLD_MEMORY_PROFILE
+  m_readBlockCache.unregisterMemoryProfile();
+#endif
   // Log any errors that occur while closing a BTreeDB5.
   try {
     close();

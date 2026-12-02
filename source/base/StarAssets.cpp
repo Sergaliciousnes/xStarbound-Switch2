@@ -963,6 +963,60 @@ void Assets::clearCache() {
   }
 }
 
+Assets::MemoryCacheSnapshot Assets::memoryCacheSnapshot(Image const** scratch,size_t capacity) const noexcept {
+  MemoryCacheSnapshot result;
+  try {
+    MutexLocker lock(m_assetsMutex,false);
+    if(!lock.tryLock())return result;
+    result.entries=m_assetsCache.size();result.queued=m_queue.size();
+    if(scratch)std::fill_n(scratch,capacity,nullptr);else capacity=0;
+    for(auto const& entry:m_assetsCache){
+      auto data=entry.second.get();
+      if(!data){++result.nullEntries;continue;}
+      if(data->shouldPersist())++result.persistent;
+      if(data->overridePersistence)++result.forcedPersistent;
+      switch(entry.first.type){
+        case AssetType::Json:++result.json;break;
+        case AssetType::Audio:
+          ++result.audio;
+          if(auto audio=dynamic_cast<AudioData const*>(data))if(audio->audio){
+            auto bytes=audio->audio->payloadCapacity();
+            if(audio->audio->compressed())result.encodedAudioCapacity+=bytes;else result.pcmAudioCapacity+=bytes;
+          }
+          break;
+        case AssetType::Font:++result.fonts;break;
+        case AssetType::Bytes:
+          ++result.bytes;
+          if(auto raw=dynamic_cast<BytesData const*>(data))if(raw->bytes){
+            result.rawCapacityEntrySum+=raw->bytes->capacity();
+            if(entry.first.path.basePath.endsWith(".lua",String::CaseInsensitive)||entry.first.path.basePath.endsWith(".pluto",String::CaseInsensitive)){
+              ++result.scriptSources;result.scriptSourceBytes+=raw->bytes->size();result.scriptSourceCapacity+=raw->bytes->capacity();
+            }
+          }
+          break;
+        case AssetType::Image:{
+          ++result.images;if(data->isReference)++result.references;
+          auto image=dynamic_cast<ImageData const*>(data);if(!image||!image->image)break;
+          if(image->alias)++result.aliases;
+          if(result.uniqueImages>=capacity){result.imagePayloadComplete=false;break;}
+          auto pointer=image->image.get();
+          size_t index=(reinterpret_cast<uintptr_t>(pointer)>>4)%capacity;
+          for(size_t n=0;n<capacity;++n){
+            auto& cell=scratch[(index+n)%capacity];
+            if(cell==pointer)break;
+            if(!cell){
+              cell=pointer;++result.uniqueImages;
+              result.imagePayloadBytes+=uint64_t(pointer->width())*pointer->height()*pointer->bytesPerPixel();break;
+            }
+          }
+          break;
+        }
+      }
+    }
+    result.available=true;return result;
+  }catch(...){return {};}
+}
+
 void Assets::cleanup() {
   Switch2WaitProfile::Background wait("assets-cleanup-lock");
   MutexLocker assetsLocker(m_assetsMutex);
