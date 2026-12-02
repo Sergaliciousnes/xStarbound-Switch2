@@ -70,7 +70,7 @@ Multiplayer has been tested with **xServer 4.7.0.2**, including travel to a plan
 ## Prerequisites and launch
 
 - **Nintendo Switch 2** with [KaiHEN](https://github.com/ouncebrew/kaihen/) installed and a working homebrew menu. This is a native Horizon homebrew NRO; it is not a Switch 1 or Linux executable.
-- This update is **statically linked** and was tested with **KaiHEN 20261117** in single-player and multiplayer. The SDK runtime and Vulkan are bundled into the NRO; no shared-library files are required.
+- This update is **statically linked**. Earlier static releases were tested with **KaiHEN 20261117** in single-player and multiplayer. The SDK runtime and Vulkan are bundled into the NRO; no shared-library files are required.
 - Launch through your homebrew setup's **full-memory application/title mode**. Restricted applet mode is not suitable for this game.
 - Enough free SD-card space for your retail assets, optional mods and growing saves.
 
@@ -80,7 +80,7 @@ The folder name and location must remain **switch/xstarbound**. The game uses th
 
 ## About this build and source
 
-This is an **unofficial Switch 2 port** based on **xStarbound 4.7.0.4**, itself a fork of **Starbound 1.4.4**. It is not an official Nintendo or Chucklefish release.
+This is an **unofficial Switch 2 port** based on **xStarbound 4.7.0.5**, itself a fork of **Starbound 1.4.4**. It is not an official Nintendo or Chucklefish release.
 
 - **Switch 2 port and packaging:** Sergalicious.
 - **Original/upstream xStarbound source:** https://github.com/xStarbound/xStarbound
