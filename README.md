@@ -195,6 +195,8 @@ The following mods for xStarbound and/or OpenStarbound have special functionalit
 - [Chroma Colour Utils](https://steamcommunity.com/sharedfiles/filedetails/?id=3632274480) — requires xStarbound, oSBM or OpenStarbound.
 - [Clicky Keyboard UI Sounds](https://steamcommunity.com/sharedfiles/filedetails/?id=3476945792) — should be supported by xStarbound; report any issues.
 - [Complaint Department](https://steamcommunity.com/sharedfiles/filedetails/?id=3827182325) — requires xStarbound for some mod patches; should work on OpenStarbound and oSBM.
+- [Crew Commander](https://steamcommunity.com/sharedfiles/filedetails/?id=3847289190) — the keybinds require xStarbound or OpenStarbound client-side, and the remote crew deployment/dismissal feature requires xStarbound or OpenStarbound server-side (and works more reliably on xStarbound). The mod is otherwise compatible with retail Starbound, but must be installed on both the client and server to be useful, since NPCs are server-side; only clients using the functionality need the mod installed.
+  - _Note:_ For client-side controllable «crew» without the need for server-side mods, use [This Squad of Mine](https://steamcommunity.com/sharedfiles/filedetails/?id=3849554936) for advanced functionality or [xPlayer](https://github.com/FezzedOne/xPlayer) for more basic functionality. Both are xStarbound-only!
 - [Cumulative Dynamic Lights](https://steamcommunity.com/sharedfiles/filedetails/?id=3444407977) — requires xStarbound, oSBM or OpenStarbound.
 - [Custom Ship Capsule](https://steamcommunity.com/sharedfiles/filedetails/?id=3740868265) — requires xStarbound, oSBM or OpenStarbound. In multiplayer, must be installed on the server.
 - [Disable Parallax](https://steamcommunity.com/sharedfiles/filedetails/?id=3748974083) — requires xStarbound, oSBM or OpenStarbound.
@@ -219,6 +221,7 @@ The following mods for xStarbound and/or OpenStarbound have special functionalit
 - [Matter Manipulator Keybinds](https://steamcommunity.com/sharedfiles/filedetails/?id=3266061335) ([GitHub](https://github.com/bongus-jive/mm-keybinds/tree/main)) — fully supported by xStarbound as of v3.1.6.
 - [Minecraft UI Sounds](https://steamcommunity.com/sharedfiles/filedetails/?id=3412449426) — should be supported by xStarbound; report any issues.
 - [Minimap - Alpha Enhancements](https://steamcommunity.com/sharedfiles/filedetails/?id=3765546722) — requires xStarbound, oSBM or OpenStarbound. There is one minor OpenStarbound-only feature: Trees and vines on the minimap use appropriate biome colours if you're using OpenStarbound.
+- [moldy starbound](https://steamcommunity.com/sharedfiles/filedetails/?id=3846376213) — requires xStarbound, oSBM or OpenStarbound.
 - [Monster Spawn Multiplier](https://steamcommunity.com/sharedfiles/filedetails/?id=3810305582) — requires xStarbound, oSBM or OpenStarbound.
 - [More Action Bar Binds](https://steamcommunity.com/sharedfiles/filedetails/?id=2962464896) — fully supported by xStarbound.
 - [Mouse Aim Camera](https://steamcommunity.com/sharedfiles/filedetails/?id=3817704664) and its [Chinese translation patch](https://steamcommunity.com/sharedfiles/filedetails/?id=3817720562) — requires xStarbound, oSBM or OpenStarbound.
@@ -251,6 +254,7 @@ The following mods for xStarbound and/or OpenStarbound have special functionalit
 - [Scanner Shows Printability](https://steamcommunity.com/sharedfiles/filedetails/?id=3145469034) — fully supported by xStarbound as of xSB v2.3.7.
 - [scorchedcityfridge.png](https://steamcommunity.com/sharedfiles/filedetails/?id=3702246480) — requires xStarbound, oSBM or OpenStarbound. Ensure you have plenty of RAM when loading Starbound with this mod, especially on a large modpack.
 - [Searchable Colony Tags](https://steamcommunity.com/sharedfiles/filedetails/?id=3496192756) — requires xStarbound, oSBM or OpenStarbound.
+- [Show Me My Binds!](https://fixsteamcommunity.com/sharedfiles/filedetails/?id=3849449805) — requires xStarbound or a _nightly_ version of mainline OpenStarbound built on or after 22 September 2026 (or certain new forks thereof that have `assets.getConfiguration`).
 - [Shut up about raceeffects](https://steamcommunity.com/sharedfiles/filedetails/?id=3549581457) — requires xStarbound, oSBM or OpenStarbound. Recommended if you have [Frackin' Races](https://steamcommunity.com/sharedfiles/filedetails/?id=763259329) installed.
 - [Size of Life - Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=3218820111), [Size of Life - Vanilla Species](https://steamcommunity.com/sharedfiles/filedetails/?id=3218826863) and other mods based on the framework — xStarbound supports «nice» non-pixelated scaling as of v2.4.1.1.
 - [Solzucht Optional Compatibility Fixes](https://steamcommunity.com/sharedfiles/filedetails/?id=3814727424) — requires xStarbound, oSBM or OpenStarbound.
@@ -267,6 +271,8 @@ The following mods for xStarbound and/or OpenStarbound have special functionalit
 - [Tech Loadout Binds](https://steamcommunity.com/sharedfiles/filedetails/?id=2920684844) — fully supported by xStarbound.
 - [Teleport Effects](https://steamcommunity.com/sharedfiles/filedetails/?id=3827192748) — requires xStarbound; may or may not work on OpenStarbound or oSBM.
 - [Terrain Effects](https://steamcommunity.com/sharedfiles/filedetails/?id=3827194183) — requires xStarbound, oSBM or OpenStarbound.
+- [This Squad of Mine](https://steamcommunity.com/sharedfiles/filedetails/?id=3849554936) and its [Lunar Base Navmesh Demo](https://steamcommunity.com/sharedfiles/filedetails/?id=3849577776) — these require xStarbound for scriptable player functionality and multi-charactering support, but are fully client-side and can be used on any server (regardless of whether it's running retail or any fork) without needing the mod installed server-side.
+  - _Note:_ If you use retail Starbound, OpenStarbound or any other non-xStarbound fork, Crew Commander, which is xStarbound-compatible but _not_ client-side, provides similar functionality. In multiplayer, Crew Commander must be installed server-side to do anything (and for full functionality, it should be an xServer or OpenStarbound server).
 - [Time Control Command](https://steamcommunity.com/sharedfiles/filedetails/?id=3256623666) ([GitHub](https://github.com/bongus-jive/TimeControlCommand)) — fully supported by xStarbound.
 - [Title Comment](https://steamcommunity.com/sharedfiles/filedetails/?id=3827196450) — requires xStarbound. May or may not have visual issues on oSBM or OpenStarbound.
 - [Toggled Walking](https://steamcommunity.com/sharedfiles/filedetails/?id=3706549533) — requires xStarbound, oSBM or OpenStarbound.
@@ -387,15 +393,19 @@ The following OpenStarbound mods are _NOT_ fully compatible with xStarbound due 
 - [Crafting Overhaul](https://steamcommunity.com/sharedfiles/filedetails/?id=3659637859) — OpenStarbound mod with the same author as CosmicExt. Also has compiled bytecode.
 - [Crew Band](https://steamcommunity.com/sharedfiles/filedetails/?id=3791721686) — not compatible with xStarbound because it depends on OpenStarbound/oSBM's `songbook` callbacks _and_ retail-incompatible netcode (meaning an OpenStarbound server is _required_). Consider using xClient's retail-netcode-compatible multi-character support (optionally with xPlayer) instead.
 - [Light Limiter](https://steamcommunity.com/sharedfiles/filedetails/?id=3470727854) — neither compatible with nor necessary on xStarbound.
+- [NostalgiaLights](https://steamcommunity.com/sharedfiles/filedetails/?id=3845859384) — modular shader support is OpenStarbound-only.
 - [OpenStarbound Revert](https://steamcommunity.com/sharedfiles/filedetails/?id=3509533339) — not compatible with or necessary on xStarbound for obvious reasons.
 - [OpenUI](https://steamcommunity.com/workshop/filedetails/?id=3546647977), its [Race Extender](https://steamcommunity.com/sharedfiles/filedetails/?id=3546654953) and other OpenUI extensions — these have glaring visual issues (namely, the main settings dialogue, server connection dialogue and escape/pause menu) that warrant placing these mods under _Mod incompatibilities_.
 - [Optimizebound](https://steamcommunity.com/sharedfiles/filedetails/?id=902555153) and its [two](https://steamcommunity.com/sharedfiles/filedetails/?id=2954344118) [counterparts](https://steamcommunity.com/sharedfiles/filedetails/?id=2954354494) — their PNG compression does not play well with xClient's hardware cursor, potentially making it invisible. Use `/cursor off` if you want to use these mods.
 - [Psychedelic Shader](https://steamcommunity.com/sharedfiles/filedetails/?id=3573193020) — modular shader support is OpenStarbound-only.
 - [Raptor's Metroid Mod](https://steamcommunity.com/sharedfiles/filedetails/?id=3541573028) — certain OpenStarbound scripting functionality required by this mod is not currently present in xStarbound; this may change in the future. Don't expect support from the author though.
-  - **[Affects saves]** Placed objects from this mod will log errors on xStarbound and be removed. On retail Starbound, the errors may cause world kicks or unloadable worlds.
+  - **[Affects saves]** If this mod is not present, placed objects from this mod will log errors on xStarbound and be removed. On retail Starbound, the errors may cause world kicks or unloadable worlds.
 - [Remote Module](https://steamcommunity.com/sharedfiles/filedetails/?id=2943917766) — requires a Windows DLL attached to retail Starbound, so it won't work and is likely to log script errors.
+- [Slow Movement](https://steamcommunity.com/sharedfiles/filedetails/?id=3847884010) — depends on a patch to OpenStarbound's Mod Binds dialogue. Several settings are not visible or changeable with xStarbound's equivalent. Roleplayers should consider using FezzedTech on xStarbound instead for similar functionality.
 - [Stuck Energy Bar](https://steamcommunity.com/sharedfiles/filedetails/?id=3840290285) — is a fix for a (now) OpenStarbound-only bug (which may also manifest on oSBM) that has been fixed as of xStarbound v4.7.0.4, and is therefore redundant on xStarbound.
 - [Text to Speech Droids](https://steamcommunity.com/sharedfiles/filedetails/?id=2933125939) — depends on an obsolete DLL mod. Won't do anything.
+- [Worldweaver](https://steamcommunity.com/workshop/filedetails/discussion/3846301579/573807613531300300/) and its [Music Module](https://steamcommunity.com/sharedfiles/filedetails/?id=3846305225) — the core Worldweaver mod expects OpenStarbound's `input.mousePosition` for tooltip rendering and will throw an error without it. The Music Module depends on the core mod. An xSBCompat patch may be added if there is user demand.
+  - **[Affects saves]** If this mod's Music Module is uninstalled, placed stagehands from this mod will log errors on xStarbound and be removed. On retail Starbound, the errors may cause world kicks or unloadable worlds.
 
 The following mods have an author who is actively hostile to xStarbound:
 
@@ -405,9 +415,11 @@ The following mods have an author who is actively hostile to xStarbound:
 
 While the above mods may be compatible with xStarbound (with or without xSBCompat), no xSBCompat patch will be made for these mods due to the hostility of their author.
 
-The following mod depends on a Starbound fork other than OpenStarbound or xStarbound:
+The following mods depend on a Starbound fork other than xStarbound or mainline OpenStarbound:
 
-- [Forgemaster's Inventory - Main Inventory](https://steamcommunity.com/sharedfiles/filedetails/?id=3813931790) — depends on a custom OpenStarbound patch/fork cretaed by its author. xStarbound support for scripted inventory replacements based on the author's patch may be added if there is demand.
+- [Astral Tear - Spacetime Rift Shader](https://steamcommunity.com/sharedfiles/filedetails/?id=3849190712) — depends on [ReShadeStarbound](https://github.com/Rebta/ReShadeStarbound), an OpenStarbound-based fork created by this mod's author.
+- [Forgemaster's Inventory - Main Inventory](https://steamcommunity.com/sharedfiles/filedetails/?id=3813931790) — depends on a custom OpenStarbound patch/fork created by its author. xStarbound support for scripted inventory replacements based on the author's patch may be added if there is demand.
+- [Codex - Tooltips for Crafting Recipes](https://steamcommunity.com/sharedfiles/filedetails/?id=3845135358) — depends on a nightly build of an [OpenStarbound fork](https://github.com/Dessix/OpenStarbound/tree/tooltip-hook) created by its author; will not work on any other Starbound fork. The necessary extensions may be added to xStarbound if there is demand.
 
 The following mods are dependent on legacy DLLs and thus at least partially _incompatible_ with xStarbound:
 
